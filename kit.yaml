@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/dam-agents/dam-starter-kits/main/kit.schema.json
+schemaVersion: v1
+id: delivery-flow-map
+name: Delivery Flow Map
+description: >-
+  Maps where work waits in your delivery process. From the pull requests, reviews,
+  linked issues and releases of the repositories you name over a date range, it builds
+  a value-stream map: the median and p90 time in each stage from issue to release, and
+  the two longest wait states, with numbers. It shows agent-authored and human-authored
+  pull requests side by side, so you can see whether agents moved the bottleneck to
+  review. The numbers are computed by a bundled script, not estimated by the model. It
+  writes a markdown report with one recommendation per wait state. It is read-only.
+tagline: Find where your work actually waits before you add more agents.
+category: productivity
+icon: chart
+harnesses: [claude-code]
+docsUrl: https://github.com/adigidh/delivery-flow-map-starter-kit
+# `self` is this repository at the commit the kit resolved to, so the agent runs
+# the skill this file shipped with. `home`, because the checkout is /home/agent
+# itself; the allowlist .gitignore makes that safe.
+seed:
+  self: true
+  into: home
+connections:
+  - accepts: [github, github-enterprise]
+    required: true
+    note: >-
+      Read access to the repositories, their pull requests, reviews, issues and
+      releases. It needs no write access. A GitHub App or bot account with read-only
+      repository permissions is enough.
+bundledSkills:
+  path: .agents/skills
+egressPreset: trusted
