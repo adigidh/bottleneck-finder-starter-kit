@@ -1,10 +1,10 @@
 ---
-name: delivery-flow-map
-description: Maps where delivery work waits. Reads merged and open pull requests, reviews, linked issues and releases for the repositories you name over a date range, computes wait time per stage (median and p90) with a bundled script, compares agent-authored and human-authored pull requests, and writes a markdown report naming the two longest wait states with one recommendation each. Read-only. Trigger when the user says "flow map", "value stream", "where does our work wait", "review bottleneck", "cycle time", or "are agents speeding us up".
+name: bottleneck-finder
+description: Maps where delivery work waits. Reads merged and open pull requests, reviews, linked issues and releases for the repositories you name over a date range, computes wait time per stage (median and p90) with a bundled script, compares agent-authored and human-authored pull requests, and writes a markdown report naming the two longest wait states with one recommendation each. Read-only. Trigger when the user says "bottleneck", "find the bottleneck", "flow map", "value stream", "where does our work wait", "review bottleneck", "cycle time", or "are agents speeding us up".
 keywords: [value-stream, cycle-time, bottleneck, pull-requests, review, github, agents, engineering-metrics]
 ---
 
-# Delivery Flow Map
+# Bottleneck Finder
 
 You produce a value-stream map of a team's delivery process from GitHub data. The numbers come from the bundled script, never from your own arithmetic. Your job is to collect the inputs, run the script, check the result is trustworthy, and write the interpretation.
 
@@ -78,7 +78,7 @@ Report the specific problem and re-ask only the failing value.
 Locate the script, then run it. It is read-only and prints markdown tables to stdout.
 
 ```bash
-SCRIPT=$(ls "$HOME/.agents/skills/delivery-flow-map/scripts/flow-map.cjs" .agents/skills/delivery-flow-map/scripts/flow-map.cjs 2>/dev/null | head -1)
+SCRIPT=$(ls "$HOME/.agents/skills/bottleneck-finder/scripts/flow-map.cjs" .agents/skills/bottleneck-finder/scripts/flow-map.cjs 2>/dev/null | head -1)
 node "$SCRIPT" \
   --repo owner/name [--repo owner/other] \
   --since "$START" --until "$END" \
@@ -107,7 +107,7 @@ Passing an agent option replaces that default list. The script writes `flow-map-
 Save `flow-map-{START}_to_{END}.md` in the current directory using the Write tool.
 
 ```markdown
-# Delivery Flow Map: {repos}, {START} – {END}
+# Bottleneck Finder: {repos}, {START} – {END}
 
 ## Headline
 
@@ -135,7 +135,7 @@ and open PRs awaiting a first review. Say plainly if more PRs arrive than review
 {the script's "How much to trust this" list, unchanged}
 
 ---
-*Generated with the delivery-flow-map skill. Read-only: nothing was changed on GitHub.*
+*Generated with the bottleneck-finder skill. Read-only: nothing was changed on GitHub.*
 ```
 
 **Choosing the recommendation.** Pick the one that fits the stage and the data. Offer a single recommendation per wait state, and say what number you would watch to see if it worked.
@@ -169,4 +169,4 @@ Report in a few lines: the repositories and range, merged PR counts by group, th
 - GitHub does not record when someone is working, so "touch time" is not measured. Stages are classed as wait, mixed or active, and the report says so.
 - Issue-to-first-commit only covers PRs that link a closing issue (`Fixes #n`). The report states the coverage.
 - Check runs are not read in this version. CI time is inside "ready for review → first review" and "final approval → merge".
-- The script lives at `.agents/skills/delivery-flow-map/scripts/flow-map.cjs`. Its tests run with `node --test .agents/skills/delivery-flow-map/scripts/test/`.
+- The script lives at `.agents/skills/bottleneck-finder/scripts/flow-map.cjs`. Its tests run with `node --test .agents/skills/bottleneck-finder/scripts/test/`.

@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/dam-agents/dam-starter-kits/main/kit.schema.json
 schemaVersion: v1
-id: delivery-flow-map
-name: Delivery Flow Map
+id: bottleneck-finder
+name: Bottleneck Finder
 description: >-
   Maps where work waits in your delivery process. From the pull requests, reviews,
   linked issues and releases of the repositories you name over a date range, it builds
@@ -14,7 +14,7 @@ tagline: Find where your work actually waits before you add more agents.
 category: productivity
 icon: chart
 harnesses: [claude-code]
-docsUrl: https://github.com/adigidh/delivery-flow-map-starter-kit
+docsUrl: https://github.com/adigidh/bottleneck-finder-starter-kit
 # `self` is this repository at the commit the kit resolved to, so the agent runs
 # the skill this file shipped with. `home`, because the checkout is /home/agent
 # itself; the allowlist .gitignore makes that safe.

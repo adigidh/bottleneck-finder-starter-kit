@@ -1,4 +1,4 @@
-# Delivery Flow Map (DAM starter kit)
+# Bottleneck Finder (DAM starter kit)
 
 Shows where your delivery work waits, with numbers, before you add more agents.
 
@@ -35,7 +35,7 @@ Two published examples point the same way. Levi's mapped its delivery process an
 ## Add the kit
 
 1. In DAM, open **Starter Kits** and choose **Import from link**.
-2. Paste `https://github.com/adigidh/delivery-flow-map-starter-kit`.
+2. Paste `https://github.com/adigidh/bottleneck-finder-starter-kit`.
 3. Create an agent from it and connect GitHub with **read** access to the repositories you want mapped.
 
 The kit has no schedule. It runs when you ask.
@@ -44,7 +44,7 @@ The kit has no schedule. It runs when you ask.
 
 - "Map where our PRs wait over the last 90 days for `my-org/my-repo`."
 - "Are our agent PRs getting reviewed faster or slower than human PRs?"
-- "Run a flow map on `my-org/api` and `my-org/web` from 2026-09-01 to 2026-11-30."
+- "Find the bottlenecks in `my-org/api` and `my-org/web` from 2026-09-01 to 2026-11-30."
 
 ## How agent PRs are identified
 
@@ -69,13 +69,13 @@ Other bot accounts (Dependabot, Renovate and similar) are counted separately and
 ## Run the script yourself
 
 ```bash
-node .agents/skills/delivery-flow-map/scripts/flow-map.cjs \
+node .agents/skills/bottleneck-finder/scripts/flow-map.cjs \
   --repo my-org/my-repo --since 2026-09-01 --until 2026-11-30 --out .
 ```
 
 Needs Node 18 or newer and an authenticated `gh`. For GitHub Enterprise add `--host github.example.com`, or pass a full repository URL. It prints markdown tables and writes a JSON file with the per-PR numbers. Exit code 1 means no merged PRs in the range.
 
-Tests (no network needed): `node --test .agents/skills/delivery-flow-map/scripts/test/`
+Tests (no network needed): `node --test .agents/skills/bottleneck-finder/scripts/test/`
 
 ## Safety
 
