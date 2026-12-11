@@ -123,3 +123,15 @@ test('summarize: open queue ignores drafts and counts unreviewed PRs per group',
   assert.equal(r.open_queue.human.awaiting_first_review, 0);
   assert.equal(r.open_queue.agent.age.median, 48);
 });
+
+test('summarize: a stage with fewer than minSample PRs is neither ranked nor given a share', () => {
+  const linked = (i) => pr({ number: i, issue: { number: i, createdAt: T(-500) }, firstCommit: T(8) });
+  const plain = (i) => pr({ number: i, reviews: [{ at: T(20), state: 'APPROVED', by: 'bob' }] });
+  const mergedPRs = [1, 2, 3].map(linked).concat([4, 5, 6, 7, 8, 9].map(plain));
+  const r = summarize({ mergedPRs, openPRs: [], releases: [], since: '2026-11-01', until: '2026-11-14', repos: ['o/r'] }, {}, Date.parse(T(100)));
+  assert.equal(r.combined.stages.issue_to_first_commit.n, 3);
+  assert.ok(!r.top_waits.some((w) => w.id === 'issue_to_first_commit'));
+  assert.ok(!r.all_waits.some((w) => w.id === 'issue_to_first_commit'));
+  const row = render(r).split('\n').find((l) => l.startsWith('| Issue opened'));
+  assert.ok(row.endsWith('| – |'), row);
+});

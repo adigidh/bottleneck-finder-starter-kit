@@ -147,7 +147,8 @@ function summarize({ mergedPRs, openPRs, releases, since, until, repos, truncate
   const weeks = days / 7;
 
   const combined = groupSummary(people);
-  const total = Object.values(combined.stages).reduce((acc, s) => acc + (s.median || 0), 0);
+  const reliable = (st) => st.n >= cfg.minSample;
+  const total = Object.values(combined.stages).filter(reliable).reduce((acc, s) => acc + (s.median || 0), 0);
   const agentSummary = groupSummary(by('agent'));
   const humanSummary = groupSummary(by('human'));
   const ranked = STAGES.filter((s) => s.kind !== 'active')
@@ -156,11 +157,11 @@ function summarize({ mergedPRs, openPRs, releases, since, until, repos, truncate
       label: s.label,
       kind: s.kind,
       ...combined.stages[s.id],
-      share: total > 0 && combined.stages[s.id].median !== null ? combined.stages[s.id].median / total : null,
+      share: total > 0 && reliable(combined.stages[s.id]) ? combined.stages[s.id].median / total : null,
       agent: agentSummary.stages[s.id],
       human: humanSummary.stages[s.id],
     }))
-    .filter((s) => s.n >= 3)
+    .filter(reliable)
     .sort((a, b) => b.median - a.median);
 
   const groups = {};
@@ -223,8 +224,8 @@ function render(r) {
   L.push('| Stage | Kind | Median (p90, n) | Share of typical path |', '|---|---|---|---|');
   for (const s of STAGES) {
     const st = r.combined.stages[s.id];
-    const total = Object.values(r.combined.stages).reduce((a, x) => a + (x.median || 0), 0);
-    const share = total > 0 && st.median !== null ? st.median / total : null;
+    const total = Object.values(r.combined.stages).filter((x) => x.n >= min).reduce((a, x) => a + (x.median || 0), 0);
+    const share = total > 0 && st.n >= min ? st.median / total : null;
     L.push(`| ${s.label} | ${s.kind} | ${cell(st, min)} | ${pct(share)} |`);
   }
   L.push('', `First commit → merge: ${cell(r.combined.commit_to_merge, min)}. Ready for review → merge: ${cell(r.combined.ready_to_merge, min)}.`);
@@ -251,7 +252,7 @@ function render(r) {
   L.push(`- ${c.linked_issue} of ${c.people_prs} PRs link a closing issue, so the "issue opened" stage covers only those.`);
   L.push(`- ${c.reviewed} reviewed and ${c.approved} approved before merge; the rest merged without a review or approval and are left out of the review stages.`);
   L.push(c.releases_found ? `- ${c.released} PRs were followed by a release (${c.releases_found} releases found).` : '- No releases were found, so the merge → release stage is empty.');
-  L.push(`- Stages marked ⚠ have fewer than ${min} PRs behind them.`);
+  L.push(`- Stages marked ⚠ have fewer than ${min} PRs behind them. They are left out of the share column and of the two longest waits.`);
   L.push('- Kinds are a classification of the stage, not measured touch time: GitHub does not record when someone is working. "Wait" stages are queue time; "active" is the time between the first commit and asking for review.');
   L.push('- Agent PRs were identified by: ' + (Object.keys(r.classification).filter((k) => k !== 'default' && k !== 'bot account').join('; ') || 'nothing matched') + '.');
   return L.join('\n');
