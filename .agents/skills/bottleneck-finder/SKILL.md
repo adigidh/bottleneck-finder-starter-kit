@@ -1,6 +1,6 @@
 ---
 name: bottleneck-finder
-description: Maps where delivery work waits. Reads merged and open pull requests, reviews, linked issues and releases for the repositories you name over a date range, computes wait time per stage (median and p90) with a bundled script, compares agent-authored and human-authored pull requests, and writes a markdown report naming the two longest wait states with one recommendation each. Read-only. Trigger when the user says "bottleneck", "find the bottleneck", "flow map", "value stream", "where does our work wait", "review bottleneck", "cycle time", or "are agents speeding us up".
+description: Maps where delivery work waits. Reads merged, open and closed pull requests, reviews, linked issues and releases for the repositories you name over a date range, computes wait time per stage (median and p90) and by PR size with a bundled script, shows stuck work (old open PRs, drafts, PRs closed without merge), compares agent-authored and human-authored pull requests, and writes a markdown report naming the two longest wait states with one recommendation each. Works for repositories that publish no releases. Read-only. Trigger when the user says "bottleneck", "find the bottleneck", "flow map", "value stream", "where does our work wait", "review bottleneck", "cycle time", or "are agents speeding us up".
 keywords: [value-stream, cycle-time, bottleneck, pull-requests, review, github, agents, engineering-metrics]
 ---
 
@@ -46,6 +46,15 @@ Question 2:
       description: "Type YYYY-MM-DD to YYYY-MM-DD in the 'Other' field"
 
 Question 3:
+  header: "Releases"
+  question: "How do these repositories ship?"
+  options:
+    - label: "Detect from GitHub Releases"
+      description: "Recommended. Uses releases where a repository has them. If none are found the map ends at merge"
+    - label: "Deploys on merge"
+      description: "Treat merge as the release. Use this when merging to the default branch ships the change"
+
+Question 4:
   header: "Agent PRs"
   question: "How are agent-authored pull requests identified?"
   options:
@@ -84,10 +93,11 @@ node "$SCRIPT" \
   --since "$START" --until "$END" \
   [--host github.example.com] \
   [--agent-branch-prefix factory/,claude/] [--agent-label agent] [--agent-author login] \
+  [--release-source auto|merge] [--stale-days 14] \
   --out .
 ```
 
-Passing an agent option replaces that default list. The script writes `flow-map-{START}_to_{END}.json` next to the report, with per-PR numbers.
+Passing an agent option replaces that default list. Use `--release-source merge` only when the user chose "Deploys on merge"; otherwise leave it at the default `auto`. `--stale-days` sets the age after which an open PR counts as old (default 14). The script writes `flow-map-{START}_to_{END}.json` next to the report, with per-PR numbers.
 
 | Exit code | Meaning | What to do |
 |---|---|---|
@@ -101,6 +111,7 @@ Passing an agent option replaces that default list. The script writes `flow-map-
 2. **Thin data?** If the merged total is under 20, or the agent group is under 5, say the comparison is indicative only.
 3. **Truncated?** If the script warns the PR limit was reached, offer a narrower range or a higher `--max-prs`.
 4. **Mostly bots?** If bot PRs outnumber human and agent PRs together, mention it. They are excluded from every stage figure.
+5. **Where does the map end?** If the report says the map ends at merge, say in the headline that release is not measured and that lead time stops at merge. Do not write a merge → release recommendation. If only some repositories have releases, say so.
 
 ### Step 5: Write the report
 
@@ -115,7 +126,7 @@ Save `flow-map-{START}_to_{END}.md` in the current directory using the Write too
 in the JSON. If agent PRs exist, say in one sentence whether their review wait is shorter,
 similar or longer than human PRs.}
 
-{the script's tables, unchanged, from "Scope" to "Open now"}
+{the script's tables, unchanged, from "Scope" to "Closed without merging"}
 
 ## The two longest waits
 
@@ -124,6 +135,13 @@ similar or longer than human PRs.}
 
 ### 2. {stage label}: median {x}, p90 {y} (n={n})
 {Same.}
+
+## Stuck work
+
+{From "Open now" and "Closed without merging". Name the oldest open PRs, how many are drafts or
+still awaiting a first review, and how many are over the stale age. Merged-PR medians cannot show
+work that never merged, so say whether the stuck work changes the picture. Do not infer that a
+closed PR was abandoned: the table also counts superseded PRs.}
 
 ## Did agents move the bottleneck?
 
@@ -148,6 +166,8 @@ and open PRs awaiting a first review. Say plainly if more PRs arrive than review
 | Merge → release | Release cadence, not engineering effort, is the limit. Decide whether a shorter cadence or continuous release is acceptable |
 | Issue opened → first commit | Work waits in the backlog before anyone starts. This is a prioritisation question, not a tooling one. Check how many issues are open and how old they are |
 
+Size and stuck work add two more patterns. If the size table shows larger PRs waiting much longer, recommend a size guideline for the group that produces the large PRs, and name the ratio to watch. If many PRs are old drafts or sit awaiting a first review, recommend a regular triage of open PRs (close, merge or assign) before anything else. Quote the size ratio as an association, never as the cause.
+
 If the evidence fits none of these, say what you can see and recommend gathering the missing data rather than inventing a fix.
 
 ### Step 6: Summary
@@ -168,5 +188,6 @@ Report in a few lines: the repositories and range, merged PR counts by group, th
 
 - GitHub does not record when someone is working, so "touch time" is not measured. Stages are classed as wait, mixed or active, and the report says so.
 - Issue-to-first-commit only covers PRs that link a closing issue (`Fixes #n`). The report states the coverage.
+- Release: the script uses GitHub Releases per repository. Tags and Deployments are not read. For repositories that deploy on merge, use `--release-source merge`; the report then states that merge is treated as release.
 - Check runs are not read in this version. CI time is inside "ready for review → first review" and "final approval → merge".
 - The script lives at `.agents/skills/bottleneck-finder/scripts/flow-map.cjs`. Its tests run with `node --test .agents/skills/bottleneck-finder/scripts/test/`.
